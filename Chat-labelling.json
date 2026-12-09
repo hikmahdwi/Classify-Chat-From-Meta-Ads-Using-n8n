@@ -1,0 +1,870 @@
+{
+  "name": "Event Collection: CAPI Labelling Chat (User From Ads)",
+  "nodes": [
+    {
+      "parameters": {redi
+        "httpMethod": "POST",
+        "path": "690314db-4fcb-4ab9-968b-927a7f72ef04",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1808,
+        128
+      ],
+      "id": "89b6cbf9-2952-4cc5-9a51-f0e7b8d984b7",
+      "name": "Webhook",
+      "webhookId": "690314db-4fcb-4ab9-968b-927a7f72ef04"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c031771a-b94c-446f-b6b1-4dc1cdea31ef",
+                    "leftValue": "={{ $json.message.last().parseJson().time }}",
+                    "rightValue": "={{ $now.minus($json.debounce?.windowSeconds || 15,'seconds') }}",
+                    "operator": {
+                      "type": "dateTime",
+                      "operation": "before"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Take"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.last().parseJson().id || '' }}",
+                    "rightValue": "={{ $('Nomalize Chat').item.json.message_id }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    },
+                    "id": "6ff0ed94-bc18-4e06-8e87-9f7013c50d89"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Nothing"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "72b23ef1-861f-4660-87e0-f5fceed26bc5",
+                    "leftValue": "={{ $json.message.last().parseJson().id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notExists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "FirstTime"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Controller",
+          "allMatchingOutputs": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        192,
+        112
+      ],
+      "id": "333d7e52-cc88-4dcc-bb78-167519b76655",
+      "name": "message_condition1"
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json.debounce?.windowSeconds || 15 }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        464,
+        304
+      ],
+      "id": "3cf02b54-c238-4d1a-b74d-4164216381ba",
+      "name": "Wait2",
+      "webhookId": "26c6c5da-7df3-4796-9186-ac0c20f7ae24"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        464,
+        144
+      ],
+      "id": "0bc9e146-6c4f-48fe-9d5d-21dbc6138261",
+      "name": "Nothing"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1808,
+        -80
+      ],
+      "id": "3392c44c-ed5a-4c58-9072-6a4bdc37d54c",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"contact\":{\n    \"wa_id\":  {{ $json.body.payload.entry[0].changes[0].value.contacts[0].wa_id }},\n    \"profile\": \"{{ $json.body.payload.entry[0].changes[0].value.contacts[0].profile.name }}\"\n  },\n  \"message\": \"{{ $json.body.payload.entry[0].changes[0].value.messages[0].text.body }}\", \n  \"message_id\": \"{{ Math.random().toString(36).substring(2, 10) }}\",\n  \"click_id\": \"{{ $json.body.payload.entry[0].changes[0].value.messages[0].referral.ctwa_clid }}\",\n  \"receiveAt\": {{ $now }},\n  \"status\": \"pending\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1568,
+        128
+      ],
+      "id": "c9a7d856-ec76-4d44-a4a2-5a57f916577f",
+      "name": "Nomalize Chat"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"ctwa_id\": \"{{ $json.clid_ctwa }}\",\n  \"debounce\": {\n    \"keyPrefix\": \"wa-chat-labelling\",\n    \"windowSeconds\": 15,\n    \"timezone\": \"Asia/Jakarta\"\n  },\n  \"provider\": {\n    \"name\": \"whatsapp\",\n    \"channel\": \"wa_chat\"\n  },\n  \"sender\": {\n    \"id\": \"{{ $('Nomalize Chat').item.json.contact.wa_id }}\",\n    \"name\": \"{{ $('Nomalize Chat').item.json.contact.profile }}\"\n  },\n  \"message\": {\n    \"id_click\": \"{{ $json.clid_ctwa }}\",\n    \"time\": \"{{ $('Nomalize Chat').item.json.receiveAt }}\",\n    \"phone_number\": \"{{ $('Nomalize Chat').item.json.contact.wa_id }}\",\n    \"chat_text\": \"{{ $('Nomalize Chat').item.json.message }}\",\n    \"id\": \"{{ $('Nomalize Chat').item.json.message_id }}\"\n  },\n  \"timestamps\": {\n    \"receivedAt\": \"{{ $('Nomalize Chat').item.json.receiveAt }}\"\n  },\n  \"env\": \"dev\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -608,
+        128
+      ],
+      "id": "3bf1973e-b1b8-4feb-a5de-10770eb1d0db",
+      "name": "Mapping Data"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6149ca32-2e74-4399-9e4c-af4ee4423d5c",
+              "name": "debounceKey",
+              "value": "={{\n  `${$json.debounce.keyPrefix}:` +\n  `${$json.provider.name}:` +\n  `${$json.provider.channel}:` +\n  `${$json.env}:` + \n  `${$json.sender.id}`\n}}",
+              "type": "string"
+            },
+            {
+              "id": "b745637f-d9c4-4d7d-b6c6-3612c58b20a5",
+              "name": "debounceValue",
+              "value": "={{ $json.message.toJsonString() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -432,
+        128
+      ],
+      "id": "b7897bd7-efc9-4229-bfbe-d9b915c6af9c",
+      "name": "Debounce Data"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "message",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        720,
+        -16
+      ],
+      "id": "d714c6bb-3b20-419b-a84d-990e2c772caf",
+      "name": "splitOut"
+    },
+    {
+      "parameters": {
+        "operation": "push",
+        "list": "={{ $json.debounceKey }}",
+        "messageData": "={{ $json.debounceValue }}",
+        "tail": true
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        144
+      ],
+      "id": "42cf2751-2891-4a1b-95ab-4bd8d0a0c1c1",
+      "name": "Push Redis"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "message",
+        "key": "={{ $('Debounce Data').item.json.debounceKey }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        144
+      ],
+      "id": "ac261a3b-dafd-4260-bc52-a9e6850225f7",
+      "name": "Get Redis"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.parse($json.message) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        912,
+        -16
+      ],
+      "id": "717a807b-de0d-4107-936e-0da95eceb3a0",
+      "name": "parse_json1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.first().json.message\n\nconst sessionId = $('Mapping Data').first().json.message.ctwa_id\n\nconst arr = items.map(item=>{\n  const raw = JSON.parse(item)\n  return raw\n})\n\narr.sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));\n\nconst input = arr.map(i => i.text).join(' ');\n\nreturn [{ json: { input,sessionId } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        144
+      ],
+      "id": "9a2c8295-1d01-4795-ab55-e9be3cb968f9",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "key": "={{ $('Debounce Data').item.json.debounceKey }}"
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        464,
+        -16
+      ],
+      "id": "521978ca-83ac-4fb6-a130-dbbdd84da49d",
+      "name": "Delete Redis"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "06d15243-b189-4e7a-bd67-aa41a85d3cdf",
+              "leftValue": "={{ $json.click_id }}",
+              "rightValue": "undefined",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1392,
+        128
+      ],
+      "id": "442eccd9-f0fe-494e-a5eb-c8867526a548",
+      "name": "If Click ID Exist"
+    },
+    {
+      "parameters": {
+        "tableId": "capi_conv_testing",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "created_at",
+              "fieldValue": "={{ $json.receiveAt }}"
+            },
+            {
+              "fieldId": "body_text",
+              "fieldValue": "={{ $json.message }}"
+            },
+            {
+              "fieldId": "nomor",
+              "fieldValue": "={{ $json.contact.wa_id }}"
+            },
+            {
+              "fieldId": "clid_ctwa",
+              "fieldValue": "={{ $json.click_id }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "pending"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -1200,
+        32
+      ],
+      "id": "70000770-b6f4-4770-8054-782287e6697e",
+      "name": "Insert a Event Chat",
+      "credentials": {
+        "supabaseApi": {
+          "id": "xxxxxxxxxxx",
+          "name": "Analytics Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "capi_conv_testing",
+        "limit": 1,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "nomor",
+              "condition": "eq",
+              "keyValue": "={{ $('Nomalize Chat').item.json.contact.wa_id }}"
+            },
+            {
+              "keyName": "created_at",
+              "condition": "gte",
+              "keyValue": "={{ $now.minus({hours: 24}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -1008,
+        144
+      ],
+      "id": "e1eb6bdd-5c01-442e-be0d-78fd35865606",
+      "name": "Get Message with CLID",
+      "credentials": {
+        "supabaseApi": {
+          "id": "s7mmogsbN7uRrtSl",
+          "name": "Analytics Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Debounce redis \nIn this part of the automation we will implement debounce to handle multiple messages in a period of time.",
+        "height": 656,
+        "width": 976,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -304,
+        -128
+      ],
+      "id": "0ef8630c-bbaf-431b-a95d-b02ab3aa4f1f",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nreturn [{\n  json:{\n    data: $input.all()\n    .map(item => { \n      return {\n          // Tuliskan HANYA field yang Anda butuhkan untuk Anthropic\n          id_click: item.json.id_click,\n          phone_number: item.json.phone_number,\n          time: item.json.time,\n          chat_text: item.json.chat_text\n      };\n    })\n  }\n}] "
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        -16
+      ],
+      "id": "0dad4ab5-3e1f-46e9-b95d-54e05d688fcf",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawContent = $input.first().json.content[0].text;\n\nconst match = rawContent.match(/<final_output>([\\s\\S]*?)<\\/final_output>/);\n\nif (match && match[1]) {\n  const jsonString = match[1].trim();\n  \n  try {\n    const parsedData = JSON.parse(jsonString);\n    return parsedData.map(item => ({\n      json: item\n    }));\n    \n  } catch (error) {\n    throw new Error(\"Gagal parsing JSON dari AI. Cek format outputnya.\");\n  }\n} else {\n  return [\n    {\n      json: {\n        error: \"Tag <final_output> tidak ditemukan dalam respons AI.\",\n        raw_response: rawContent\n      }\n    }\n  ];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        -16
+      ],
+      "id": "37b44f7b-0e3b-4226-bd6b-6d733a62a42d",
+      "name": "Code: Covert the Output into JSON1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Map untuk menyimpan data unik sementara\nconst uniqueData = {};\n\n// Loop semua item yang masuk\nfor (const item of $input.all()) {\n  const json = item.json;\n  \n  // 1. Buat \"Key Unik\" berdasarkan kriteria duplikasi Anda\n  // Kita gabungkan nomor + click_id + label menjadi satu string unik\n  const uniqueKey = `${json.phone_number}_${json.click_id}_${json.label}`;\n  \n  // 2. Cek apakah key ini sudah ada di simpanan kita?\n  if (!uniqueData[uniqueKey]) {\n    // A. Jika belum ada, simpan item ini langsung\n    uniqueData[uniqueKey] = item;\n    \n  } else {\n    // B. Jika SUDAH ada (Duplikat!), kita harus adu waktunya\n    const existingTime = new Date(uniqueData[uniqueKey].json.time).getTime();\n    const newTime = new Date(json.time).getTime();\n    \n    // Jika waktu item baru LEBIH BESAR (lebih baru) dari yang lama...\n    if (newTime > existingTime) {\n      // ...maka timpa data lama dengan data baru (Update to Max Time)\n      uniqueData[uniqueKey] = item;\n    }\n    // Jika lebih kecil (lebih lama), abaikan saja.\n  }\n}\n\n// 3. Kembalikan semua nilai yang tersisa di Map (data unik terpilih)\nreturn Object.values(uniqueData);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        -16
+      ],
+      "id": "733a3aea-db24-493c-9c96-db67443634ba",
+      "name": "Code: Deduplicate the List Output1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "x-api-key",
+              "value": "{{ SET YOUR KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"claude-sonnet-4-5-20250929\",\n  \"max_tokens\": 2014,\n  \"temperature\": 1,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"You are tasked with analyzing customer chat conversation data and classifying messages into stages of the customer journey. The chat data is primarily in Indonesian language. \\n\\nHere is the JSON-formatted data you need to analyze:\\n\\n<json_data>\\n{{ JSON.stringify($json.data).replace(/\\\"/g, '\\\\\\\"') }}\\n</json_data>\\n\\nThe JSON contains an array of message records with these fields:\\n- **id_click**: A click identifier (may be empty for some rows)\\n- **time**: Timestamp of the chat message (ISO 8601 format)\\n- **phone_number**: Customer's phone number\\n- **chat_text**: The actual text content of the chat message (primarily in Indonesian)\\n\\n## Data Processing Instructions\\n\\nFollow these steps to process and classify the data:\\n\\n### Step 1: Group Messages by Phone Number\\nGroup all messages that share the same phone_number. All messages from the same phone number represent that customer's conversation history.\\n\\n### Step 2: Combine Related Consecutive Messages (IMPORTANT)\\nThis is a critical step that addresses fragmented messages:\\n\\n- Customers often send their thoughts across multiple consecutive messages rather than in a single message\\n- For example: \\\"Halo\\\" (first message), then \\\"Saya dapat iklan dari instagram\\\" (second message), then \\\"saya mau bertanya lebih lanjut\\\" (third message)\\n- When examining each message, look ahead at the next 2-3 messages from the same phone number within the same session\\n- If these consecutive messages appear to be part of the same thought, question, or statement, combine them into a single semantic unit\\n- When you combine messages, use the timestamp of the LATEST message in the group as the time for the combined unit\\n- Only after combining related messages should you proceed to classification\\n- Do not include if the message from user is out of context\\n\\n### Step 3: Classify Each Message or Combined Message Unit\\nSkip if the combined message unit don't have click_id\\nClassify each chat message (or combined message unit) using exactly one of these three labels:\\n\\n**awareness**: The customer is opening or initiating a conversation. Look for:\\n- Greetings or introductions\\n- Initial inquiries that don't yet show specific interest in product details\\n- General statements about seeing an advertisement\\n- Opening a conversation without specific questions\\n\\n**interest**: The customer wants to learn more about the product. Look for:\\n- Questions about functions, features, or capabilities\\n- Questions about how the product works\\n- Questions about what the product can do\\n- Requests for more information about product specifications\\n- Questions about use cases or applications\\n\\n**consider**: The customer is showing purchase intent or readiness to transact. Look for:\\n- Questions about pricing or costs\\n- Questions about questions about promotions, discounts, or special offers\\n- Questions about payment options or methods\\n- Questions about availability or when they can start\\n- Questions about packages or plans\\n- Questions about the purchasing process\\n\\n## Your Task\\n\\n1. **List all messages**: Write out each message with its timestamp and text content\\n2. **Identify messages to combine**: Within each session, examine consecutive messages:\\n   - Quote 2-3 consecutive messages at a time\\n   - Explain whether they form a single thought/question or are separate\\n   - If combining, note which timestamp (the latest one) will be used\\n   - List the final combined message units\\n3. **Classify each unit**: For each message or combined message unit:\\n   - Quote the relevant text in Indonesian\\n   - For \\\"awareness\\\": identify and quote specific text snippets that suggest conversation opening/initiation\\n   - For \\\"interest\\\": identify and quote specific text snippets that suggest product information requests\\n   - For \\\"consider\\\": identify and quote specific text snippets that suggest purchase intent\\n   - Make your final classification decision with justification\\n\\nAfter your analysis, provide your classifications in <final_output> tags as a JSON array with exactly these fields for each classified message:\\n- **phone_number**: The customer's phone number\\n- **click_id**: The click identifier from the id_click field\\n- **time**: The timestamp (use the latest timestamp if messages were combined)\\n- **message**: The text from message or combined message\\n- **label**: One of: \\\"awareness\\\", \\\"interest\\\", or \\\"consider\\\"\\n\\n## Output Format Example\\n\\nImportant! You DON'T have to explain the step by step analysis, <final_output> is enough.\\nYour final output should look like this (this is structure only, not real data):\\n\\n<final_output>\\n[\\n  {\\n    \\\"phone_number\\\": \\\"6281234567890\\\",\\n    \\\"click_id\\\": \\\"abc123xyz\\\",\\n    \\\"time\\\": \\\"2025-01-15T14:30:00.000+00:00\\\",\\n    \\\"message\\\": \\\"Halo, saya tertarik beriklan dengan kuponku\\\",\\n    \\\"label\\\": \\\"awareness\\\"\\n  },\\n  {\\n    \\\"phone_number\\\": \\\"6281234567890\\\",\\n    \\\"click_id\\\": \\\"abc123xyz\\\",\\n    \\\"time\\\": \\\"2025-01-15T15:45:00.000+00:00\\\",\\n    \\\"message\\\": \\\"Saya mau tahu info lebih lanjut terkait kuponku\\\",\\n    \\\"label\\\": \\\"interest\\\"\\n  },\\n  {\\n    \\\"phone_number\\\": \\\"6289876543210\\\",\\n    \\\"click_id\\\": \\\"def456uvw\\\",\\n    \\\"time\\\": \\\"2025-01-16T09:20:00.000+00:00\\\",\\n    \\\"message\\\": \\\"Apakah untuk bisnis FnB ini bagus?\\\",\\n    \\\"label\\\": \\\"consider\\\"\\n  }\\n]\\n</final_output>\"\n        }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1296,
+        -16
+      ],
+      "id": "5ca70a26-12d8-45a9-8a3c-86c18c0d348e",
+      "name": "Anthropic: Classify the Chat1",
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v16.0/4196782273942233/events",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_token",
+              "value": "{{ SET YOUR TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"data\": [\n    {\n      \"event_name\": \"{{ $json.label === 'awareness' ? 'ViewContent' : $json.label === 'interest' ? 'LeadSubmitted' : $json.label === 'consider' ? 'InitiateCheckout' : 'QualifiedLead' }}\",\n      \"event_time\": {{ Math.floor(new Date($json.time).getTime() / 1000) }},\n      \"action_source\": \"business_messaging\",\n      \"messaging_channel\": \"whatsapp\",\n      \"user_data\": {\n        \"whatsapp_business_account_id\": \"1390344685665525\",\n        \"ctwa_clid\": \"{{ $json.click_id }}\"\n      }\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1856,
+        -16
+      ],
+      "id": "72f2af30-1fc1-44d1-a03d-da5961f6b54b",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "capi_conv_testing",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at",
+              "condition": "lt",
+              "keyValue": "={{ $now.minus({hours: 24}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2032,
+        -16
+      ],
+      "id": "e5bc2e2e-0be5-41a4-8a9a-40e13a998088",
+      "name": "Delete a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "s7mmogsbN7uRrtSl",
+          "name": "Analytics Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "62b9f0cb-2303-4115-8373-8fcf9fa4fd92",
+              "leftValue": "={{ $json.clid_ctwa }}",
+              "rightValue": "undefined",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -832,
+        144
+      ],
+      "id": "8505aae2-ed0e-4b8e-b4b7-953f5e8bf3b8",
+      "name": "If Supa Empty"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Nomalize Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "message_condition1": {
+      "main": [
+        [
+          {
+            "node": "Delete Redis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Get Redis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Nomalize Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nomalize Chat": {
+      "main": [
+        [
+          {
+            "node": "If Click ID Exist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mapping Data": {
+      "main": [
+        [
+          {
+            "node": "Debounce Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Debounce Data": {
+      "main": [
+        [
+          {
+            "node": "Push Redis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "splitOut": {
+      "main": [
+        [
+          {
+            "node": "parse_json1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Push Redis": {
+      "main": [
+        [
+          {
+            "node": "Get Redis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Redis": {
+      "main": [
+        [
+          {
+            "node": "message_condition1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parse_json1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Redis": {
+      "main": [
+        [
+          {
+            "node": "splitOut",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Click ID Exist": {
+      "main": [
+        [
+          {
+            "node": "Insert a Event Chat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Message with CLID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert a Event Chat": {
+      "main": [
+        [
+          {
+            "node": "Get Message with CLID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Message with CLID": {
+      "main": [
+        [
+          {
+            "node": "If Supa Empty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Anthropic: Classify the Chat1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Covert the Output into JSON1": {
+      "main": [
+        [
+          {
+            "node": "Code: Deduplicate the List Output1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Deduplicate the List Output1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic: Classify the Chat1": {
+      "main": [
+        [
+          {
+            "node": "Code: Covert the Output into JSON1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Delete a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Supa Empty": {
+      "main": [
+        [
+          {
+            "node": "Mapping Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "2ff42fd3-4b0d-400f-9608-e3bf33c2a456",
+  "meta": {
+    "instanceId": "089593b0375f52cffd2e682594e43cdd96459883230a04bef809490471c267bb"
+  },
+  "nodeGroups": [],
+  "id": "NjRVIBAcL7XEtqva1aKrb",
+  "tags": []
+}
