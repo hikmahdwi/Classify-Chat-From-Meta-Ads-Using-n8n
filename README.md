@@ -43,7 +43,7 @@ This project closes that gap. Each conversation is analyzed automatically, the u
 ## Installation
 
 1. Clone this repository.
-2. Import the workflow file `[file-name].json` into n8n.
+2. Import the workflow file `Chat-labelling.json` into n8n.
 3. Add your credentials for WhatsApp, Anthropic, and Meta CAPI.
 4. Point the WhatsApp webhook to your n8n webhook URL.
 5. Activate the workflow.
